@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>疯狂星期四 - 肯德基大作战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ff4444 0%, #cc0000 50%, #ff6b6b 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 10px;
+        }
+
+        h1 {
+            color: #ffd700;
+            text-shadow: 2px 2px 0 #000;
+            font-size: 1.5rem;
+            margin: 10px 0;
+            text-align: center;
+            max-width: 100%;
+        }
+
+        .game-container {
+            position: relative;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 15px;
+            padding: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 420px;
+        }
+
+        canvas {
+            display: block;
+            border: 3px solid #ffd700;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+            width: 100%;
+            height: auto;
+        }
+
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 420px;
+            margin-top: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #ffd700;
+        }
+
+        .info-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .info-item span {
+            display: block;
+            color: #ffd700;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .info-item .value {
+            color: #fff;
+            font-size: 1.3rem;
+            margin-top: 3px;
+        }
+
+        .controls {
+            margin-top: 15px;
+            text-align: center;
+            color: #fff;
+            display: none;
+        }
+
+        .controls p {
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            background: linear-gradient(180deg, #ffd700 0%, #ffb700 100%);
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #cc0000;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.6);
+        }
+
+        .game-over-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            display: none;
+            z-index: 10;
+        }
+
+        .game-over-overlay.show {
+            display: flex;
+        }
+
+        .game-over-overlay h2 {
+            color: #ff4444;
+            font-size: 2rem;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .game-over-overlay p {
+            color: #ffd700;
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+        }
+
+        .special-text {
+            color: #ffd700;
+            animation: blink 0.5s infinite alternate;
+        }
+
+        @keyframes blink {
+            from { opacity: 1; }
+            to { opacity: 0.5; }
+        }
+
+        .touch-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 420px;
+            margin-top: 15px;
+            padding: 10px;
+        }
+
+        .touch-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: linear-gradient(180deg, #4a90d9 0%, #3a7bc8 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: #fff;
+            box-shadow: 0 5px 20px rgba(74, 144, 217, 0.5);
+            border: 3px solid #2a5aa8;
+            touch-action: manipulation;
+            user-select: none;
+            transition: all 0.1s ease;
+        }
+
+        .touch-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 10px rgba(74, 144, 217, 0.5);
+            background: linear-gradient(180deg, #3a7bc8 0%, #2a5aa8 100%);
+        }
+
+        .touch-btn.launch {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(180deg, #ffd700 0%, #ffb700 100%);
+            border-color: #cc9900;
+            color: #cc0000;
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.5);
+            font-size: 1.5rem;
+        }
+
+        .touch-btn.launch:active {
+            background: linear-gradient(180deg, #ffb700 0%, #ff9900 100%);
+            box-shadow: 0 2px 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .mobile-hint {
+            display: block;
+            color: #fff;
+            font-size: 0.85rem;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .desktop-hint {
+            display: none;
+        }
+
+        @media (min-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+                margin: 20px 0;
+            }
+
+            .game-container {
+                max-width: 500px;
+                padding: 15px;
+            }
+
+            .info-panel {
+                max-width: 500px;
+                padding: 12px 30px;
+            }
+
+            .info-item span {
+                font-size: 1rem;
+            }
+
+            .info-item .value {
+                font-size: 1.8rem;
+            }
+
+            .touch-controls {
+                max-width: 500px;
+            }
+
+            .touch-btn {
+                width: 80px;
+                height: 80px;
+                font-size: 2.5rem;
+            }
+
+            .touch-btn.launch {
+                width: 90px;
+                height: 90px;
+                font-size: 1.8rem;
+            }
+
+            .controls {
+                display: block;
+            }
+
+            .mobile-hint {
+                display: none;
+            }
+
+            .desktop-hint {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>🍗 疯狂星期四 - 肯德基大作战 🍗</h1>
+    
+    <div class="game-container">
+        <canvas id="gameCanvas" width="400" height="500"></canvas>
+        
+        <div class="game-over-overlay" id="gameOver">
+            <h2>游戏结束!</h2>
+            <p>最终得分: <span class="special-text" id="finalScore">0</span></p>
+            <button class="btn" onclick="restartGame()">再来一局</button>
+        </div>
+    </div>
+
+    <div class="info-panel">
+        <div class="info-item">
+            <span>得分</span>
+            <div class="value" id="score">0</div>
+        </div>
+        <div class="info-item">
+            <span>生命</span>
+            <div class="value" id="lives">3</div>
+        </div>
+        <div class="info-item">
+            <span>关卡</span>
+            <div class="value" id="level">1</div>
+        </div>
+    </div>
+
+    <div class="touch-controls">
+        <div class="touch-btn left" id="leftBtn">◀</div>
+        <button class="touch-btn launch" id="launchBtn">💸</button>
+        <div class="touch-btn right" id="rightBtn">▶</div>
+    </div>
+
+    <div class="mobile-hint">点击按钮控制移动，发射50元券!</div>
+
+    <div class="controls">
+        <p class="desktop-hint">🎮 使用 <strong>← →</strong> 方向键或 <strong>A D</strong> 键移动小男孩</p>
+        <p>💸 用50元券砸向肯德基食品获取分数!</p>
+        <button class="btn" onclick="startGame()">开始游戏</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameOverOverlay = document.getElementById('gameOver');
+        const scoreElement = document.getElementById('score');
+        const livesElement = document.getElementById('lives');
+        const levelElement = document.getElementById('level');
+        const finalScoreElement = document.getElementById('finalScore');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const launchBtn = document.getElementById('launchBtn');
+
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        let gameRunning = false;
+        let animationId;
+
+        const foods = [
+            { name: '炸鸡块', emoji: '🍗', points: 10, color: '#ff8c42' },
+            { name: '汉堡', emoji: '🍔', points: 20, color: '#c4562c' },
+            { name: '薯条', emoji: '🍟', points: 15, color: '#ffc857' },
+            { name: '鸡肉卷', emoji: '🌯', points: 25, color: '#8b4513' },
+            { name: '蛋挞', emoji: '🥧', points: 30, color: '#ffd93d' },
+            { name: '可乐', emoji: '🥤', points: 10, color: '#0066cc' }
+        ];
+
+        const CANVAS_WIDTH = 400;
+        const CANVAS_HEIGHT = 500;
+
+        let boy = {
+            width: 55,
+            height: 70,
+            x: (CANVAS_WIDTH - 55) / 2,
+            y: CANVAS_HEIGHT - 90,
+            speed: 6,
+            dx: 0
+        };
+
+        let bullet = {
+            width: 22,
+            height: 30,
+            x: (CANVAS_WIDTH - 22) / 2,
+            y: CANVAS_HEIGHT - 120,
+            speed: 5,
+            dx: 0,
+            dy: -5,
+            launched: false
+        };
+
+        let bricks = [];
+
+        function initBricks() {
+            bricks = [];
+            const rows = 3 + Math.min(level, 3);
+            const cols = 6;
+            const brickWidth = 55;
+            const brickHeight = 40;
+            const padding = 8;
+            const offsetTop = 40;
+            const offsetLeft = 25;
+
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col < cols; col++) {
+                    const food = foods[row % foods.length];
+                    bricks.push({
+                        x: offsetLeft + col * (brickWidth + padding),
+                        y: offsetTop + row * (brickHeight + padding),
+                        width: brickWidth,
+                        height: brickHeight,
+                        food: food,
+                        visible: true
+                    });
+                }
+            }
+        }
+
+        function drawBoy() {
+            ctx.save();
+            ctx.fillStyle = '#4a90d9';
+            ctx.fillRect(boy.x + 8, boy.y + 45, 40, 28);
+            ctx.fillStyle = '#ffdbac';
+            ctx.beginPath();
+            ctx.arc(boy.x + 28, boy.y + 22, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#8b4513';
+            ctx.beginPath();
+            ctx.arc(boy.x + 28, boy.y + 10, 22, Math.PI, 0);
+            ctx.fill();
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(boy.x + 22, boy.y + 21, 3, 0, Math.PI * 2);
+            ctx.arc(boy.x + 34, boy.y + 21, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(boy.x + 28, boy.y + 28, 4, 0, Math.PI);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawBullet() {
+            ctx.save();
+            ctx.fillStyle = '#008000';
+            ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 11px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('50', bullet.x + bullet.width / 2, bullet.y + 15);
+            ctx.fillText('元', bullet.x + bullet.width / 2, bullet.y + 26);
+            ctx.restore();
+        }
+
+        function drawBricks() {
+            bricks.forEach(brick => {
+                if (brick.visible) {
+                    ctx.save();
+                    ctx.fillStyle = brick.food.color;
+                    ctx.fillRect(brick.x, brick.y, brick.width, brick.height);
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(brick.x, brick.y, brick.width, brick.height);
+                    ctx.font = '20px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(brick.food.emoji, brick.x + brick.width / 2, brick.y + brick.height / 2 + 7);
+                    ctx.restore();
+                }
+            });
+        }
+
+        function drawBackground() {
+            const gradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+            gradient.addColorStop(0, '#1a1a2e');
+            gradient.addColorStop(1, '#16213e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+            for (let i = 0; i < 30; i++) {
+                ctx.beginPath();
+                ctx.arc(Math.random() * CANVAS_WIDTH, Math.random() * CANVAS_HEIGHT, Math.random() * 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function update() {
+            boy.x += boy.dx;
+            if (boy.x < 0) boy.x = 0;
+            if (boy.x + boy.width > CANVAS_WIDTH) boy.x = CANVAS_WIDTH - boy.width;
+
+            if (!bullet.launched) {
+                bullet.x = boy.x + boy.width / 2 - bullet.width / 2;
+                bullet.y = boy.y - bullet.height;
+            } else {
+                bullet.x += bullet.dx;
+                bullet.y += bullet.dy;
+
+                if (bullet.x <= 0 || bullet.x + bullet.width >= CANVAS_WIDTH) {
+                    bullet.dx = -bullet.dx;
+                }
+                if (bullet.y <= 0) {
+                    bullet.dy = -bullet.dy;
+                }
+
+                if (bullet.y + bullet.height >= CANVAS_HEIGHT) {
+                    lives--;
+                    livesElement.textContent = lives;
+                    bullet.launched = false;
+                    bullet.x = boy.x + boy.width / 2 - bullet.width / 2;
+                    bullet.y = boy.y - bullet.height;
+                    bullet.dx = 0;
+                    bullet.dy = -5;
+
+                    if (lives <= 0) {
+                        gameOver();
+                        return;
+                    }
+                }
+
+                if (bullet.y + bullet.height >= boy.y &&
+                    bullet.x + bullet.width >= boy.x &&
+                    bullet.x <= boy.x + boy.width &&
+                    bullet.dy > 0) {
+                    bullet.dy = -bullet.dy;
+                    const hitPos = (bullet.x + bullet.width / 2 - boy.x) / boy.width;
+                    bullet.dx = (hitPos - 0.5) * 10;
+                }
+
+                bricks.forEach(brick => {
+                    if (brick.visible) {
+                        if (bullet.x < brick.x + brick.width &&
+                            bullet.x + bullet.width > brick.x &&
+                            bullet.y < brick.y + brick.height &&
+                            bullet.y + bullet.height > brick.y) {
+                            bullet.dy = -bullet.dy;
+                            brick.visible = false;
+                            score += brick.food.points;
+                            scoreElement.textContent = score;
+                        }
+                    }
+                });
+
+                const allDestroyed = bricks.every(brick => !brick.visible);
+                if (allDestroyed) {
+                    level++;
+                    levelElement.textContent = level;
+                    initBricks();
+                    bullet.launched = false;
+                    bullet.x = boy.x + boy.width / 2 - bullet.width / 2;
+                    bullet.y = boy.y - bullet.height;
+                    bullet.dx = 0;
+                    bullet.dy = -5;
+                }
+            }
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            cancelAnimationFrame(animationId);
+            finalScoreElement.textContent = score;
+            gameOverOverlay.classList.add('show');
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            drawBackground();
+            drawBricks();
+            drawBoy();
+            drawBullet();
+            update();
+
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            if (gameRunning) return;
+            
+            score = 0;
+            lives = 3;
+            level = 1;
+            scoreElement.textContent = score;
+            livesElement.textContent = lives;
+            levelElement.textContent = level;
+            
+            boy.x = (CANVAS_WIDTH - boy.width) / 2;
+            boy.dx = 0;
+            bullet.x = boy.x + boy.width / 2 - bullet.width / 2;
+            bullet.y = boy.y - bullet.height;
+            bullet.dx = 0;
+            bullet.dy = -5;
+            bullet.launched = false;
+            
+            initBricks();
+            gameOverOverlay.classList.remove('show');
+            gameRunning = true;
+            gameLoop();
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                boy.dx = -boy.speed;
+            } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                boy.dx = boy.speed;
+            } else if (e.key === ' ' && !bullet.launched && gameRunning) {
+                bullet.launched = true;
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                if (boy.dx < 0) boy.dx = 0;
+            } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                if (boy.dx > 0) boy.dx = 0;
+            }
+        });
+
+        leftBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            boy.dx = -boy.speed;
+        });
+
+        leftBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (boy.dx < 0) boy.dx = 0;
+        });
+
+        rightBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            boy.dx = boy.speed;
+        });
+
+        rightBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (boy.dx > 0) boy.dx = 0;
+        });
+
+        launchBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!bullet.launched && gameRunning) {
+                bullet.launched = true;
+            }
+        });
+
+        leftBtn.addEventListener('mousedown', () => {
+            boy.dx = -boy.speed;
+        });
+
+        leftBtn.addEventListener('mouseup', () => {
+            if (boy.dx < 0) boy.dx = 0;
+        });
+
+        rightBtn.addEventListener('mousedown', () => {
+            boy.dx = boy.speed;
+        });
+
+        rightBtn.addEventListener('mouseup', () => {
+            if (boy.dx > 0) boy.dx = 0;
+        });
+
+        launchBtn.addEventListener('click', () => {
+            if (!bullet.launched && gameRunning) {
+                bullet.launched = true;
+            }
+        });
+
+        initBricks();
+        drawBackground();
+        drawBricks();
+        drawBoy();
+        drawBullet();
+
+        if ('ontouchstart' in window) {
+            startGame();
+        }
+    </script>
+</body>
+</html>
